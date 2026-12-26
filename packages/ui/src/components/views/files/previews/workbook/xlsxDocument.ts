@@ -1,10 +1,6 @@
 import { strToU8, type Unzipped } from 'fflate';
 
 import {
-  attribute,
-  columnIndex,
-  columnName,
-  decodeXml,
   elements,
   numericCellValue,
   parseRelationships,
@@ -12,29 +8,14 @@ import {
   spreadsheetNumberFormats,
   tagBlocks,
   unzipWorkbook,
-  xml,
   type NumberFormat,
 } from '@/sync/document-attachments';
+import { attribute, columnIndex, columnName, decodeXml, normalizeSpreadsheetParts, xml } from '@/sync/document-xml';
 import { shiftFormula, shiftSheetReferences, shiftSpan } from './formulaText';
 import { cellKey, movedCell, rangeBounds, type BookCell, type BookSheet, type CellChange, type CellKind, type StructureChange, type WorkbookDocument } from './model';
 import { escapeXml, packArchive } from './rezip';
 
 type SheetPart = { path: string; shared: Map<string, { origin: BookCell; keys: string[] }> };
-
-const unprefixParts = (archive: Unzipped): void => {
-  for (const path of Object.keys(archive)) {
-    if (!/^xl\/.*\.xml$/i.test(path)) continue;
-    const source = xml(archive, path);
-    const root = source.match(/<([\w.-]+):(worksheet|workbook|sst|styleSheet|table)\b[^>]*>/);
-    if (!root) continue;
-    const prefix = root[1];
-    const hasDefault = /\sxmlns\s*=/.test(root[0]);
-    const declaration = new RegExp(`\\sxmlns:${prefix}\\s*=\\s*("[^"]*"|'[^']*')`);
-    const openRoot = root[0].replace(declaration, (match, value: string) => (hasDefault ? '' : ` xmlns=${value}`));
-    const text = source.replace(root[0], openRoot).replace(new RegExp(`<(/?)${prefix}:`, 'g'), '<$1');
-    archive[path] = strToU8(text);
-  }
-};
 
 const sharedStringsOf = (archive: Unzipped): string[] => tagBlocks(xml(archive, 'xl/sharedStrings.xml'), 'si')
   .map((item) => Array.from(item.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/gi), (match) => decodeXml(match[1])).join(''));
@@ -311,7 +292,7 @@ const applyChanges = (archive: Unzipped, parts: SheetPart[], sheets: BookSheet[]
 
 export const openXlsxDocument = async (bytes: Uint8Array): Promise<WorkbookDocument | null> => {
   const archive = await unzipWorkbook(bytes);
-  unprefixParts(archive);
+  normalizeSpreadsheetParts(archive);
   const workbookPath = 'xl/workbook.xml';
   const workbook = xml(archive, workbookPath);
   if (!workbook) return null;

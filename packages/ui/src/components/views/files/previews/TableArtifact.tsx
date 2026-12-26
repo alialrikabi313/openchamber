@@ -30,7 +30,7 @@ import { ArtifactMetaBar } from './ArtifactMetaBar';
 import { formatArtifactSize } from './artifactMeta';
 import { parseDelimitedText, setDelimitedFields, type TableDelimiter } from './delimitedText';
 import { reversalOf, shiftColumnChange, shiftRowChange, stepHistory, type TableEdit, type TableHistoryEntry } from './tableHistory';
-import { columnName } from '@/sync/document-attachments';
+import { columnName } from '@/sync/document-xml';
 import { markSeen, traceTableRows } from './cellTraces';
 import { chartProgram } from './tableChart';
 import { cellParts, columnSlots, fromTsv, selectionSummary, sortedRowOrder, toTsv, type SortDirection } from './tableCells';

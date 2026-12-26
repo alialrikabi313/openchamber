@@ -1,6 +1,7 @@
 import { strToU8, type Unzipped } from 'fflate';
 
-import { attribute, decodeXml, elements, expandOdfSpaces, odsSheetName, repeatCount, tagBlocks, unzipWorkbook, xml } from '@/sync/document-attachments';
+import { elements, expandOdfSpaces, odsSheetName, repeatCount, tagBlocks, unzipWorkbook } from '@/sync/document-attachments';
+import { attribute, decodeXml, xml } from '@/sync/document-xml';
 import { formulaFromOpenDocument, formulaToOpenDocument } from './formulaText';
 import { cellKey, type BookCell, type BookSheet, type CellChange, type CellKind, type StructureChange, type WorkbookDocument } from './model';
 import { escapeXml, packArchive } from './rezip';

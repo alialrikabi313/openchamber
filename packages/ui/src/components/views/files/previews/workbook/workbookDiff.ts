@@ -1,4 +1,4 @@
-import { columnName } from '@/sync/document-attachments';
+import { columnName } from '@/sync/document-xml';
 import { type BookCell, type WorkbookDocument } from './model';
 
 export type CellDifference = { reference: string; row: number; column: number; before: string; after: string };

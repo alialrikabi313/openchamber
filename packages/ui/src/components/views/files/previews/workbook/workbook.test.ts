@@ -113,6 +113,27 @@ describe('reading a workbook', () => {
 });
 
 describe('editing an xlsx', () => {
+  test('keeps the other cells of a sheet that leaves out row or cell addresses', async () => {
+    const sheets = [
+      '<row><c><v>1</v></c><c s="2"><v>2</v></c></row><row><c><v>3</v></c><c><v>4</v></c></row>',
+      '<row><c r="A1"><v>1</v></c><c r="B1" s="2"><v>2</v></c></row><row><c r="A2"><v>3</v></c><c r="B2"><v>4</v></c></row>',
+    ];
+    for (const sheet of sheets) {
+      const session = await open(xlsx(sheet));
+      expect(sheetGrid(session.document.sheets[0], 100, false).rows).toEqual([['1', '2'], ['3', '4']]);
+      const { bytes } = await edit(session, 2, 1, '40');
+      expect(sheetGrid((await open(bytes)).document.sheets[0], 100, false).rows).toEqual([['1', '2'], ['3', '40']]);
+      expect(entry(bytes, 'xl/worksheets/sheet1.xml')).toContain('<c r="B1" s="2"><v>2</v></c>');
+    }
+  });
+
+  test('keeps the prefix of an extension element inside a table part', async () => {
+    const table = '<table xmlns="main" ref="A1:A2"><extLst><ext xmlns:x14="x14"><x14:table altText="Orders"/></ext></extLst></table>';
+    const session = await open(xlsx('<row r="1"><c r="A1"><v>1</v></c></row>', { 'xl/tables/table1.xml': table }));
+    const { bytes } = await edit(session, 2, 0, '2');
+    expect(entry(bytes, 'xl/tables/table1.xml')).toBe(table);
+  });
+
   test('changes the cell, leaves the rest byte for byte, and keeps its style', async () => {
     const bytes = xlsx('<row r="1" spans="1:3"><c r="A1" s="4"><v>1</v></c><c r="B1" t="s"><v>0</v></c></row>', {
       'xl/sharedStrings.xml': '<sst><si><t>keep</t></si></sst>',

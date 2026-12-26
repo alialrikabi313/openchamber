@@ -876,9 +876,13 @@ authoritative sheet because the optimistic typed values are already visible.
 - An ODS repeat expands into at most 1,000 copies. The copies after those (`unreadRows`, listed in row order) stay out of the grid, its spare row included, and an edit drops the cells that land on them, because the view never read what they hold.
 - Undo restores stored cell values directly. Re-parsing their display text
   could turn a text value such as `00123` into a number.
-- SpreadsheetML parts normalize namespace prefixes on open, so reading and
-  patching share one element spelling. Writes remove the optional dimension
-  hint because a new cell can lie outside its stored bounds.
+- SpreadsheetML parts normalize namespace prefixes on open, and a row or cell
+  stored without its address gets the one its position implies, so reading and
+  patching share one element spelling. The format makes both optional, and .NET
+  libraries use that. `normalizeSpreadsheetParts` lives in
+  `sync/document-xml.ts` because chat attachments read the same parts.
+  Writes remove the optional dimension hint because a new cell can lie outside
+  its stored bounds.
 - Shared formulas expand into independent formulas before an affected edit or
   move. Their other cells borrow formula text and relative offsets that the
   change would otherwise invalidate.

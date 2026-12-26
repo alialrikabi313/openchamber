@@ -245,6 +245,33 @@ describe("spreadsheet attachments", () => {
     expect(text).toContain("Range: B1:B1\n2023-11-01")
   })
 
+  test("reads parts whose elements carry a namespace prefix", async () => {
+    const text = await (await extractDocumentAttachments(workbook({
+      "xl/workbook.xml": `<x:workbook xmlns:x="main" xmlns:r="r"><x:sheets><x:sheet name="Orders" r:id="rId1"/></x:sheets></x:workbook>`,
+      "xl/sharedStrings.xml": `<x:sst xmlns:x="main"><x:si><x:t>المنطقة</x:t></x:si><x:si><x:t>Shipped</x:t></x:si></x:sst>`,
+      "xl/styles.xml": `<x:styleSheet xmlns:x="main"><x:cellXfs><x:xf numFmtId="0"/><x:xf numFmtId="14"/></x:cellXfs></x:styleSheet>`,
+      "xl/worksheets/sheet1.xml": `<x:worksheet xmlns:x="main"><x:sheetData>
+        <x:row r="1"><x:c r="A1" t="s"><x:v>0</x:v></x:c><x:c r="B1" t="s"><x:v>1</x:v></x:c></x:row>
+        <x:row r="2"><x:c r="A2" t="inlineStr"><x:is><x:t>North</x:t></x:is></x:c><x:c r="B2" s="1"><x:v>45231</x:v></x:c></x:row>
+      </x:sheetData></x:worksheet>`,
+    })))?.textFile.text()
+    expect(text).toBe("# Workbook\n\n## Sheet: Orders\n\nRange: A1:B2\nالمنطقة\tShipped\nNorth\t2023-11-01\n")
+  })
+
+  test("places rows and cells stored without an address by their position", async () => {
+    const text = await (await extractDocumentAttachments(workbook({
+      "xl/worksheets/sheet1.xml": `<worksheet><cols><col min="1" max="1"/></cols><sheetData>
+        <row><c><v>1</v></c><c/><c><v>3</v></c></row>
+        <row/>
+        <row r="5"><c r="B5"><v>4</v></c><c><v>5</v></c></row>
+        <row><c><v>6</v></c><c r="C6"><v>7</v></c></row>
+        <row><c r="A9"><v>8</v></c></row>
+        <row><c><v>9</v></c></row>
+      </sheetData></worksheet>`,
+    })))?.textFile.text()
+    expect(text).toBe("# Workbook\n\n## Sheet: Data\n\nRange: A1:C1\n1\t\t3\n\nRange: B5:C5\n4\t5\n\nRange: A6:C6\n6\t\t7\n\nRange: A9:A10\n8\n9\n")
+  })
+
   test("expands ODS repeats with values and stays bounded on absurd ones", async () => {
     const file = zippedFile("book.ods", {
       "content.xml": `<office:document-content><table:table table:name="Budget">

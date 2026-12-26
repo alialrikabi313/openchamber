@@ -1,4 +1,4 @@
-import { columnName } from '@/sync/document-attachments';
+import { columnName } from '@/sync/document-xml';
 import { getFileExtension } from '@/lib/toolHelpers';
 import { FormulaEngine, type EngineModel } from './formulaEngine';
 import { cellKey, movedCell, type BookCell, type BookSheet, type CellChange, type CellValue, type StructureChange, type WorkbookDocument } from './model';

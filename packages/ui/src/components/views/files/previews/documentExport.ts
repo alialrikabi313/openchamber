@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
-import { columnName } from '@/sync/document-attachments';
+import { columnName } from '@/sync/document-xml';
 import { numericValue } from './tableCells';
 import { packArchive, escapeXml } from './workbook/rezip';
 

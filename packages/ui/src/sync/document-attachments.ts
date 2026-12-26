@@ -1,4 +1,5 @@
 import { unzip, unzipSync, type UnzipFileInfo, type Unzipped } from "fflate"
+import { attribute, columnIndex, columnName, decodeXml, normalizeSpreadsheetParts, xml } from "./document-xml"
 
 const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024
 const MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
@@ -70,27 +71,6 @@ const relationshipsPath = (sourcePath: string): string => {
   return `${directory}_rels/${filename}.rels`
 }
 
-const decodeXmlCodePoint = (code: string, radix: number): string => {
-  const value = Number.parseInt(code, radix)
-  if (value < 0 || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF)) return "�"
-  return String.fromCodePoint(value)
-}
-
-export const decodeXml = (value: string): string => value
-  .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => decodeXmlCodePoint(code, 16))
-  .replace(/&#([0-9]+);/g, (_, code: string) => decodeXmlCodePoint(code, 10))
-  .replace(/&lt;/g, "<")
-  .replace(/&gt;/g, ">")
-  .replace(/&quot;/g, '"')
-  .replace(/&apos;/g, "'")
-  .replace(/&amp;/g, "&")
-
-export const attribute = (tag: string, name: string): string | undefined => {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  const match = tag.match(new RegExp(`(?:^|\\s)${escaped}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"))
-  return decodeXml(match?.[1] ?? match?.[2] ?? "") || undefined
-}
-
 export const tagBlocks = (xml: string, tag: string): string[] => {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
   return Array.from(xml.matchAll(new RegExp(`<${escaped}\\b[^>]*>[\\s\\S]*?<\\/${escaped}>`, "gi")), (match) => match[0])
@@ -99,12 +79,6 @@ export const tagBlocks = (xml: string, tag: string): string[] => {
 export const elements = (source: string, tag: string): string[] => {
   const pattern = new RegExp(`<${tag}(?=[\\s/>])[^>]*?\\/>|<${tag}(?=[\\s/>])[^>]*>[\\s\\S]*?<\\/${tag}>`, "gi")
   return Array.from(source.matchAll(pattern), (match) => match[0])
-}
-
-const textDecoder = new TextDecoder()
-export const xml = (archive: Unzipped, path: string): string => {
-  const bytes = archive[path]
-  return bytes ? textDecoder.decode(bytes) : ""
 }
 
 export const parseRelationships = (archive: Unzipped, sourcePath: string): Relationships => {
@@ -305,23 +279,6 @@ const extractPptx = (archive: Unzipped, images: EmbeddedImages): string | undefi
     if (notes.length > 0) sections.push(`### Slide ${index + 1} notes`, ...notes)
   })
   return `${sections.join("\n\n")}\n`
-}
-
-export const columnName = (index: number): string => {
-  let value = index + 1
-  let result = ""
-  while (value > 0) {
-    value -= 1
-    result = String.fromCharCode(65 + (value % 26)) + result
-    value = Math.floor(value / 26)
-  }
-  return result
-}
-
-export const columnIndex = (name: string): number => {
-  let result = 0
-  for (const character of name.toUpperCase()) result = result * 26 + character.charCodeAt(0) - 64
-  return result - 1
 }
 
 const tsvValue = (value: string): string => {
@@ -530,6 +487,7 @@ const drawingCitations = (
 type XlsxSheet = { name: string; path: string; rows: SpreadsheetRow[] }
 
 const xlsxSheets = (archive: Unzipped): XlsxSheet[] | undefined => {
+  normalizeSpreadsheetParts(archive)
   const workbookPath = "xl/workbook.xml"
   const workbookXml = xml(archive, workbookPath)
   if (!workbookXml) return
